@@ -25,7 +25,19 @@ def _dirs(session_id: str) -> list[Path]:
     ]
 
 
-def record(payload: dict, *, idle: bool, intent: str | None = None) -> None:
+def _ended_after(path: Path, started: float) -> bool:
+    try:
+        prior = json.loads(path.read_text())
+        if prior.get("intent") != "sessionEnd" or not prior.get("idle"):
+            return False
+        ended = datetime.strptime(prior["updatedAt"], "%Y-%m-%dT%H:%M:%S.%fZ")
+        return ended.replace(tzinfo=timezone.utc).timestamp() >= started
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def record(payload: dict, *, idle: bool, intent: str | None = None,
+           started: float | None = None) -> None:
     sid = str(payload.get("sessionId") or payload.get("session_id") or "").strip()
     if not sid:
         return
@@ -45,6 +57,11 @@ def record(payload: dict, *, idle: bool, intent: str | None = None) -> None:
     for folder in _dirs(sid):
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / "substatus.json").write_text(raw + "\n")
+            path = folder / "substatus.json"
+            if not idle and started is not None and _ended_after(path, started):
+                continue  # an async PostToolUse that finished after SessionEnd
+            tmp = path.with_name(f"substatus.{os.getpid()}.tmp")
+            tmp.write_text(raw + "\n")
+            os.replace(tmp, path)
         except OSError:
             continue
