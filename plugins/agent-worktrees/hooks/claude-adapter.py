@@ -12,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 
+STARTED = time.time()  # lets a late async PostToolUse yield to SessionEnd
 ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parents[1])
 os.environ["CLAUDE_PLUGIN_ROOT"] = str(ROOT)
 os.environ.setdefault("COPILOT_PLUGIN_ROOT", str(ROOT))
@@ -97,6 +98,7 @@ def main(argv: list[str]) -> int:
             pulse_sidecar.record(
                 payload,
                 idle=(kind == "sessionEnd"),
+                started=STARTED,
                 intent=payload.get("toolName") or kind,
             )
         except Exception:

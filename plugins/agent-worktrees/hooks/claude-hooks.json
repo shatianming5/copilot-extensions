@@ -15,7 +15,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|PowerShell|run_terminal_command|write|search_replace",
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit|PowerShell|run_terminal_command|write_file|write|search_replace",
         "hooks": [
           {
             "type": "command",
@@ -31,7 +31,8 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/claude-adapter.py\" PostToolUse",
-            "timeout": 10
+            "timeout": 10,
+            "async": true
           }
         ]
       }

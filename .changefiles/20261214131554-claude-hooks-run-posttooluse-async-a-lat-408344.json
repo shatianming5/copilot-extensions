@@ -1,0 +1,9 @@
+{
+  "comment": "Claude hooks: run PostToolUse async (a late heartbeat no longer overwrites SessionEnd's idle state) and PreToolUse only on write and shell tools",
+  "changes": [
+    {
+      "plugin": "agent-worktrees",
+      "type": "patch"
+    }
+  ]
+}

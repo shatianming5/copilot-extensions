@@ -22,3 +22,18 @@ def test_notebook_path_and_grok_payloads():
     g = adapter._map_payload({"sessionId": "g", "cwd": "/w", "toolName": "run_terminal_command",
                               "toolInput": {"command": "ls"}})
     assert (g["sessionId"], g["toolName"], g["toolArgs"]) == ("g", "bash", {"command": "ls"})
+
+
+def test_late_async_post_tool_use_keeps_session_end_idle(tmp_path, monkeypatch):
+    import json
+    import time
+    import pulse_sidecar
+    monkeypatch.setattr(pulse_sidecar.Path, "home", lambda: tmp_path)
+    status = tmp_path / ".claude" / "session-state" / "s" / "substatus.json"
+    started = time.time() - 1  # this PostToolUse began before SessionEnd wrote
+    pulse_sidecar.record({"session_id": "s"}, idle=True, intent="sessionEnd")
+    pulse_sidecar.record({"session_id": "s"}, idle=False, started=started)
+    assert json.loads(status.read_text())["idle"] is True
+    pulse_sidecar.record({"session_id": "s"}, idle=False, started=time.time() + 1)  # resumed
+    assert json.loads(status.read_text())["idle"] is False
+    assert not list(status.parent.glob("*.tmp"))
